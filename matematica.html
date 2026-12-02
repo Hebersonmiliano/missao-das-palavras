@@ -40,6 +40,7 @@
     <div id="choices" class="choices"></div>
     <p id="feedback" role="status"></p>
     <button class="primary" id="next" hidden>Continuar</button>
+    <button class="primary" id="new-round" hidden>Novo desafio</button>
   </section>
 </main>
 <script>
@@ -773,6 +774,127 @@ const missions = [
     ]
   ]
 ];
+
+const ROUND_SIZE = 4;
+const days = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const months = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const clockFaces = [...'🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚🕛'];
+const money = value => value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const clock = (hour, minute=0) => String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+const dots = count => Array(count).fill('●').join(' ');
+const numeric = (prompt, visual, answer, clip) => [prompt,visual,String(answer),
+  [answer+1,answer+2,answer+3].map(String),clip];
+const listed = (prompt, visual, items, index) => [prompt,visual,items[index],
+  [1,2,3].map(offset=>items[(index+offset)%items.length])];
+const moneyQuestion = (prompt,visual,value) => [prompt,visual,money(value),
+  [value+1,value+2,value+3].map(money)];
+
+const variations = {
+  'Ouça e encontre': i => numeric('Qual número você ouviu?','🔊',i+13,String(i+13)),
+  'Conte e escolha': i => numeric('Quantos pontos você vê?',dots(i+1),i+1),
+  'Complete a sequência': i => numeric('Qual número falta?', [i+3,i+6,'?',i+12].join(' · '),i+9),
+  'Compare quantidades': i => {
+    const a=i+3, b=a+(i%3)-1;
+    return ['Qual grupo tem mais?', 'A: '+dots(a)+'　 B: '+dots(b),
+      ['A','São iguais','B'][i%3], ['A','São iguais','B'].filter((_,j)=>j!==i%3)];
+  },
+  'Dezenas e unidades': i => numeric('Qual número você forma?',(i+1)+' dezenas e '+(9-i)+' unidades',10*(i+1)+9-i),
+  'Que horas são?': i => {
+    const hour=i+1;
+    return ['Escolha o horário que o relógio mostra.',clockFaces[i],clock(hour),
+      [clock(hour,30),clock(hour+1),clock(hour+2)]];
+  },
+  'Dias da semana': i => {
+    const day=i%7, before=i>=7;
+    return listed(before?'Qual dia vem antes?':'Qual dia vem depois?',
+      before?'? → '+days[day]:days[day]+' → ?',days,(day+(before?6:1))%7);
+  },
+  'Meses e datas': i => listed('Em que mês será o evento?','📅 Evento · '+String(i+10).padStart(2,'0')+'/'+String(i+1).padStart(2,'0'),months,i),
+  'Horários e duração': i => {
+    const hour=i+7, minutes=15+15*(i%3);
+    return ['Quanto tempo dura a atividade?',clock(hour)+' → '+clock(hour,minutes),
+      minutes+' minutos',[5,10,60].map(n=>n+' minutos')];
+  },
+  'Junte e some': i => numeric('Quantos pontos há ao todo?',dots(i+2)+' + '+dots(2+i%3),i+4+i%3),
+  'Quanto sobrou?': i => numeric('Quantos ficaram depois de retirar?',(i+7)+' − '+(2+i%3),i+5-i%3),
+  'Monte grupos iguais': i => {
+    const groups=2+i%3, size=2+Math.floor(i/3);
+    return numeric('Quantos pontos há nos grupos?',Array(groups).fill('['+dots(size)+']').join(' '),groups*size);
+  },
+  'Reparta igualmente': i => {
+    const people=2+i%3, share=2+Math.floor(i/3);
+    return numeric('Quantos cartões recebe cada pessoa?',people*share+' cartões → '+people+' pessoas',share);
+  },
+  'Notas e moedas': i => {
+    const values=[.05,.10,.25,.50,1,2,5,10,20,50,100];
+    return ['Qual valor você ouviu?',i<5?'🪙':'💵',money(values[i]),
+      [1,2,3].map(offset=>money(values[(i+offset)%values.length])),money(values[i])];
+  },
+  'Pague o valor exato': i => {
+    const price=i+4;
+    return ['Qual combinação paga o valor exato?','🛍️ '+money(price),
+      money(2)+' + '+money(price-2), [1,2,3].map(offset=>money(2)+' + '+money(price-2+offset))];
+  },
+  'Calcule o troco': i => moneyQuestion('Quanto você recebe de troco?','🛒 Preço '+money(i+3.5)+' · Pagamento '+money(20),16.5-i),
+  'Mercadinho com orçamento': i => moneyQuestion('Quanto sobra ao comprar os dois produtos?',
+    '💵 '+money(30)+' · 📓 '+money(i+5)+' · 🖊️ '+money(3),22-i),
+  'Meça e compare': i => {
+    const sizes = [i+8,i+12,i+16];
+    const largest = i%2===0;
+    return listed(largest?'Qual tira é mais comprida?':'Qual tira é mais curta?',
+      sizes.map((size,j)=>'Tira '+['A','B','C'][j]+': '+size+' cm').join(' · '),
+      ['Tira A','Tira B','Tira C','São iguais'],largest?2:0);
+  },
+  'Leia uma tabela': i => ['Que horas sai o ônibus para o Hospital?',
+    '🚌 Hospital '+clock(i+6,15)+' · Escola '+clock(i+7,30)+' · Praça '+clock(i+8,45),
+    clock(i+6,15),[clock(i+7,30),clock(i+8,45),clock(i+6,45)]],
+  'Divida em partes': i => {
+    const total=3+i, painted=2+i%2;
+    return ['Que fração está pintada?', '■ '.repeat(painted)+'□ '.repeat(total-painted),
+      painted+'/'+total, [(painted-1)+'/'+total,painted+'/'+(total+1),total+'/'+painted]];
+  }
+};
+
+for (const [,title,,questions] of missions) {
+  const makeQuestion = variations[title];
+  for (let i=0;i<9;i++) questions.push(makeQuestion(i));
+}
+
+const historyKey = 'missao-numeros-history-v1';
+let histories = {};
+try { histories = JSON.parse(localStorage.getItem(historyKey) || '{}') || {}; } catch {}
+let currentRound, activeItem;
+
+function startRound(item) {
+  activeItem = item;
+  const title = item[1];
+  const history = histories[title] ||= {round:0,questions:{}};
+  const keys = shuffle(item[3].map((_,index)=>index));
+  function rank(key) {
+    const previous = history.questions[key];
+    if (!previous) return 0;
+    if (previous.round === history.round) return 3;
+    return previous.missed ? 1 : 2;
+  }
+  keys.sort((a,b)=>rank(a)-rank(b) ||
+    (history.questions[a]?.round||0)-(history.questions[b]?.round||0));
+  currentRound = {keys:keys.slice(0,ROUND_SIZE), number:history.round+1};
+  mission = [...item.slice(0,3),currentRound.keys.map(key=>item[3][key])];
+  position = 0;
+  points = 0;
+  find('menu').hidden = true;
+  find('game').hidden = false;
+  find('mission-title').textContent = title;
+  showQuestion();
+}
+
+function recordQuestion(wasMissed) {
+  const history = histories[mission[1]];
+  history.round = currentRound.number;
+  history.questions[currentRound.keys[position]] = {round:currentRound.number,missed:wasMissed};
+  try { localStorage.setItem(historyKey,JSON.stringify(histories)); } catch {}
+}
+
 const find = id => document.getElementById(id);
 const storageKey = 'missao-numeros-progress-v1';
 let scores = {};
@@ -803,7 +925,7 @@ function showMenu() {
   groups.replaceChildren();
   const sections = new Map();
   for (const item of missions) {
-    const [group, title, icon, questions] = item;
+    const [group, title, icon] = item;
     if (!sections.has(group)) {
       const section = document.createElement('section');
       section.className = 'math-group';
@@ -819,18 +941,11 @@ function showMenu() {
     if (Object.hasOwn(scores,title)) {
       const small = document.createElement('span');
       small.className = 'math-score';
-      small.textContent = 'Melhor resultado: ' + scores[title] + ' de ' + questions.length;
+      const score = scores[title];
+      small.textContent = 'Melhor resultado: ' + (typeof score === 'number' ? score + ' de 3 (rodada anterior)' : score.points + ' de ' + ROUND_SIZE);
       button.append(small);
     }
-    button.onclick = () => {
-      mission = item;
-      position = 0;
-      points = 0;
-      find('menu').hidden = true;
-      find('game').hidden = false;
-      find('mission-title').textContent = title;
-      showQuestion();
-    };
+    button.onclick = () => startRound(item);
     sections.get(group).append(button);
   }
 }
@@ -849,6 +964,8 @@ function showQuestion() {
   const [question, visual, answer, alternatives, clip] = questions[position];
   missed = false;
   resolved = false;
+  recordQuestion(false);
+  find('new-round').hidden = true;
   find('progress').textContent = 'Atividade ' + (position + 1) + ' de ' + questions.length;
   find('prompt').textContent = question;
   find('visual').hidden = false;
@@ -867,6 +984,7 @@ function showQuestion() {
     button.textContent = option;
     button.onclick = () => {
       if (resolved) return;
+      if (option !== answer) recordQuestion(true);
       if (option !== answer && !missed) {
         missed = true;
         find('feedback').textContent = 'Tente mais uma vez. Confira a imagem ou ouça de novo.';
@@ -894,15 +1012,18 @@ find('next').onclick = () => {
     return;
   }
   const title = mission[1];
-  scores[title] = Math.max(scores[title] || 0, points);
+  const previous = scores[title];
+  scores[title] = {points:Math.max(previous?.points || 0,points),legacy:typeof previous==='number'?previous:previous?.legacy};
   try { localStorage.setItem(storageKey, JSON.stringify(scores)); } catch {}
   find('prompt').textContent = 'Missão concluída!';
   find('progress').textContent = '';
   for (const id of ['next','listen','listen-clip','visual']) find(id).hidden = true;
   find('choices').replaceChildren();
   find('feedback').textContent = 'Você acertou ' + points + ' de ' + mission[3].length + ' atividades.';
-  find('prompt').focus();
+  find('new-round').hidden = false;
+  find('new-round').focus();
 };
+find('new-round').onclick = () => startRound(activeItem);
 find('back').onclick = () => {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   showMenu();
