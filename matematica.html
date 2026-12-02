@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#083d77">
+<title>Missão dos Números</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  [hidden]{display:none!important}
+  .math-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}
+  .math-group{background:white;padding:1.2rem;border-radius:24px;box-shadow:var(--shadow)}
+  .math-group h2{margin-top:0}
+  .math-card{display:block;width:100%;margin-top:.65rem;padding:.7rem;text-align:left;font-size:1rem;min-height:50px}
+  .math-visual{background:#e4f8ff;color:#083d77;border-radius:18px;padding:1rem;text-align:center;font-size:clamp(1.2rem,4vw,2.2rem);overflow-wrap:anywhere}
+  .math-score{display:block;color:#365570;font-size:.95rem;font-weight:600}
+  .math-answer:disabled{cursor:default}
+</style>
+</head>
+<body>
+<main class="content">
+  <a href="./">Voltar ao Missão das Palavras</a>
+  <section id="menu">
+    <h1 class="screen-title">Missão dos Números</h1>
+    <p>Escolha o que quer praticar.</p>
+    <button class="secondary" id="menu-audio">🔊 Ouvir instruções</button>
+    <p id="audio-message" role="status"></p>
+    <div id="groups" class="math-groups"></div>
+  </section>
+  <section id="game" class="game-panel" hidden>
+    <button class="secondary" id="back">Todas as missões</button>
+    <h1 id="mission-title"></h1>
+    <p id="progress"></p>
+    <h2 id="prompt" tabindex="-1"></h2>
+    <div id="visual" class="math-visual"></div>
+    <div class="game-actions">
+      <button class="secondary" id="listen">🔊 Ouvir instrução</button>
+      <button class="secondary" id="listen-clip" hidden>🔊 Ouvir desafio</button>
+    </div>
+    <div id="choices" class="choices"></div>
+    <p id="feedback" role="status"></p>
+    <button class="primary" id="next" hidden>Continuar</button>
+  </section>
+</main>
+<script>
+const missions = [
+  [
+    "Números",
+    "Ouça e encontre",
+    "🔊",
+    [
+      [
+        "Qual número você ouviu?",
+        "🔊",
+        "7",
+        [
+          "1",
+          "4",
+          "9"
+        ],
+        "sete"
+      ],
+      [
+        "Qual número você ouviu?",
+        "🔊",
+        "0",
+        [
+          "2",
+          "6",
+          "8"
+        ],
+        "zero"
+      ],
+      [
+        "Qual número você ouviu?",
+        "🔊",
+        "12",
+        [
+          "2",
+          "10",
+          "20"
+        ],
+        "doze"
+      ]
+    ]
+  ],
+  [
+    "Números",
+    "Conte e escolha",
+    "🔢",
+    [
+      [
+        "Quantos lápis você vê?",
+        "✏️ ✏️ ✏️ ✏️",
+        "4",
+        [
+          "2",
+          "3",
+          "5"
+        ]
+      ],
+      [
+        "Quantas bolas estão na caixa?",
+        "📦 Caixa vazia",
+        "0",
+        [
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      [
+        "Quantas bolas você vê?",
+        "⚽ ⚽ ⚽　⚽ ⚽ ⚽",
+        "6",
+        [
+          "4",
+          "5",
+          "7"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Números",
+    "Complete a sequência",
+    "🔢",
+    [
+      [
+        "Qual número falta?",
+        "4 · 5 · ? · 7",
+        "6",
+        [
+          "3",
+          "8",
+          "9"
+        ]
+      ],
+      [
+        "Qual número falta?",
+        "2 · 4 · 6 · ?",
+        "8",
+        [
+          "7",
+          "9",
+          "10"
+        ]
+      ],
+      [
+        "Qual número falta?",
+        "5 · 10 · 15 · ?",
+        "20",
+        [
+          "16",
+          "25",
+          "30"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Números",
+    "Compare quantidades",
+    "⚖️",
+    [
+      [
+        "Qual grupo tem mais?",
+        "A: ● ● ●　 B: ● ●",
+        "A",
+        [
+          "B",
+          "São iguais"
+        ]
+      ],
+      [
+        "Qual grupo tem menos?",
+        "A: ● ● ● ●　 B: ● ● ●",
+        "B",
+        [
+          "A",
+          "São iguais"
+        ]
+      ],
+      [
+        "Qual número é maior?",
+        "18　 21",
+        "21",
+        [
+          "18",
+          "São iguais"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Números",
+    "Dezenas e unidades",
+    "🧱",
+    [
+      [
+        "Qual número você forma?",
+        "2 dezenas e 4 unidades",
+        "24",
+        [
+          "42",
+          "20",
+          "6"
+        ]
+      ],
+      [
+        "Qual número você forma?",
+        "3 dezenas e 1 unidade",
+        "31",
+        [
+          "13",
+          "30",
+          "4"
+        ]
+      ],
+      [
+        "Qual número você forma?",
+        "4 dezenas e 0 unidades",
+        "40",
+        [
+          "4",
+          "14",
+          "44"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Tempo",
+    "Que horas são?",
+    "🕒",
+    [
+      [
+        "Escolha a hora que o relógio mostra.",
+        "🕗",
+        "08:00",
+        [
+          "07:00",
+          "09:00",
+          "08:30"
+        ]
+      ],
+      [
+        "Escolha a hora que o relógio mostra.",
+        "🕝",
+        "02:30",
+        [
+          "02:00",
+          "03:00",
+          "03:30"
+        ]
+      ],
+      [
+        "Ouça e escolha o horário.",
+        "🔊",
+        "15:30",
+        [
+          "15:00",
+          "05:30",
+          "13:30"
+        ],
+        "Quinze horas e trinta minutos"
+      ]
+    ]
+  ],
+  [
+    "Tempo",
+    "Dias da semana",
+    "📅",
+    [
+      [
+        "Se hoje é terça, que dia será amanhã?",
+        "Terça-feira → ?",
+        "Quarta-feira",
+        [
+          "Segunda-feira",
+          "Quinta-feira",
+          "Sábado"
+        ]
+      ],
+      [
+        "Que dia vem antes de domingo?",
+        "? → Domingo",
+        "Sábado",
+        [
+          "Sexta-feira",
+          "Segunda-feira",
+          "Terça-feira"
+        ]
+      ],
+      [
+        "Qual dia falta?",
+        "Quinta → ? → Sábado",
+        "Sexta-feira",
+        [
+          "Quarta-feira",
+          "Domingo",
+          "Segunda-feira"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Tempo",
+    "Meses e datas",
+    "🗓️",
+    [
+      [
+        "Qual mês vem depois de março?",
+        "Janeiro → Fevereiro → Março → ?",
+        "Abril",
+        [
+          "Maio",
+          "Junho",
+          "Fevereiro"
+        ]
+      ],
+      [
+        "Em que mês será a reunião?",
+        "🗓️ Reunião · 18/09",
+        "Setembro",
+        [
+          "Agosto",
+          "Outubro",
+          "Novembro"
+        ]
+      ],
+      [
+        "Qual mês vem antes de janeiro?",
+        "? → Janeiro",
+        "Dezembro",
+        [
+          "Novembro",
+          "Fevereiro",
+          "Outubro"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Tempo",
+    "Horários e duração",
+    "⏰",
+    [
+      [
+        "Qual compromisso acontece primeiro?",
+        "Ônibus 07:00　·　Aula 08:00",
+        "Ônibus",
+        [
+          "Aula",
+          "No mesmo horário"
+        ]
+      ],
+      [
+        "O treino começa às 15h. Quanto tempo falta?",
+        "Agora 14:00　 →　 Treino 15:00",
+        "1 hora",
+        [
+          "2 horas",
+          "30 minutos"
+        ]
+      ],
+      [
+        "Quanto tempo dura o intervalo?",
+        "Começa 10:00　 →　 Termina 10:30",
+        "30 minutos",
+        [
+          "15 minutos",
+          "1 hora"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Operações",
+    "Junte e some",
+    "➕",
+    [
+      [
+        "Junte os dois grupos. Quantos lápis ao todo?",
+        "✏️ ✏️ ✏️　+　✏️ ✏️",
+        "5",
+        [
+          "2",
+          "4",
+          "6"
+        ]
+      ],
+      [
+        "Quantas bolas ao todo?",
+        "⚽ ⚽　+　⚽ ⚽ ⚽ ⚽",
+        "6",
+        [
+          "4",
+          "5",
+          "7"
+        ]
+      ],
+      [
+        "A turma fez 5 pontos e depois mais 4. Qual o total?",
+        "5 + 4",
+        "9",
+        [
+          "8",
+          "10",
+          "1"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Operações",
+    "Quanto sobrou?",
+    "➖",
+    [
+      [
+        "Havia 8 cartões. Três foram retirados. Quantos sobraram?",
+        "● ● ● ● ●　✕ ✕ ✕",
+        "5",
+        [
+          "3",
+          "4",
+          "6"
+        ]
+      ],
+      [
+        "Havia 6 lápis. Dois foram emprestados. Quantos ficaram?",
+        "6 − 2",
+        "4",
+        [
+          "2",
+          "3",
+          "5"
+        ]
+      ],
+      [
+        "Você tem 6 figurinhas e quer ter 10. Quantas faltam?",
+        "6 + ? = 10",
+        "4",
+        [
+          "2",
+          "3",
+          "5"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Operações",
+    "Monte grupos iguais",
+    "✖️",
+    [
+      [
+        "Há três grupos de quatro. Quantos itens ao todo?",
+        "[●●●●] [●●●●] [●●●●]",
+        "12",
+        [
+          "7",
+          "8",
+          "16"
+        ]
+      ],
+      [
+        "Há dois grupos de cinco. Quantos itens ao todo?",
+        "[●●●●●] [●●●●●]",
+        "10",
+        [
+          "5",
+          "7",
+          "12"
+        ]
+      ],
+      [
+        "São quatro caixas com três bolas cada. Quantas bolas?",
+        "📦 📦 📦 📦",
+        "12",
+        [
+          "7",
+          "9",
+          "16"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Operações",
+    "Reparta igualmente",
+    "➗",
+    [
+      [
+        "Reparta 12 cartões igualmente entre 3 pessoas. Quantos para cada uma?",
+        "12 cartões → 👤 👤 👤",
+        "4",
+        [
+          "3",
+          "5",
+          "6"
+        ]
+      ],
+      [
+        "Reparta 8 bolas entre 2 equipes. Quantas para cada?",
+        "8 bolas → A | B",
+        "4",
+        [
+          "2",
+          "3",
+          "6"
+        ]
+      ],
+      [
+        "Reparta 10 lápis entre 3 pessoas. Quantos sobram?",
+        "10 lápis → 👤 👤 👤",
+        "1",
+        [
+          "0",
+          "2",
+          "3"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Dinheiro",
+    "Notas e moedas",
+    "🪙",
+    [
+      [
+        "Ouça e encontre o valor da moeda.",
+        "🪙",
+        "50 centavos",
+        [
+          "5 centavos",
+          "10 centavos",
+          "25 centavos"
+        ],
+        "Cinquenta centavos"
+      ],
+      [
+        "Qual cartão representa a nota que você ouviu?",
+        "💵",
+        "R$ 10",
+        [
+          "R$ 2",
+          "R$ 5",
+          "R$ 20"
+        ],
+        "Dez reais"
+      ],
+      [
+        "Quanto vale um real em centavos?",
+        "🪙 R$ 1",
+        "100 centavos",
+        [
+          "10 centavos",
+          "50 centavos",
+          "200 centavos"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Dinheiro",
+    "Pague o valor exato",
+    "💵",
+    [
+      [
+        "Qual combinação paga a compra?",
+        "🥪 R$ 7,50",
+        "R$ 5 + R$ 2 + R$ 0,50",
+        [
+          "R$ 5 + R$ 2",
+          "R$ 5 + R$ 1 + R$ 0,50",
+          "R$ 10 + R$ 0,50"
+        ]
+      ],
+      [
+        "Qual combinação paga a passagem?",
+        "🚌 R$ 4,00",
+        "R$ 2 + R$ 2",
+        [
+          "R$ 2 + R$ 1",
+          "R$ 5 + R$ 1",
+          "R$ 2 + R$ 5"
+        ]
+      ],
+      [
+        "Dá para comprar com cinco reais?",
+        "💵 R$ 5,00　 ·　 📓 R$ 6,00",
+        "Não",
+        [
+          "Sim"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Dinheiro",
+    "Calcule o troco",
+    "🛒",
+    [
+      [
+        "Quanto você recebe de troco?",
+        "🍎 Preço R$ 3　·　💵 Pagamento R$ 5",
+        "R$ 2",
+        [
+          "R$ 1",
+          "R$ 3",
+          "R$ 5"
+        ]
+      ],
+      [
+        "Quanto você recebe de troco?",
+        "🥪 Preço R$ 7,50　·　💵 Pagamento R$ 10",
+        "R$ 2,50",
+        [
+          "R$ 1,50",
+          "R$ 3,50",
+          "R$ 7,50"
+        ]
+      ],
+      [
+        "Você tem R$ 20. Quanto sobra ao comprar os dois produtos?",
+        "📓 R$ 8　 ·　✏️ R$ 4",
+        "R$ 8",
+        [
+          "R$ 4",
+          "R$ 10",
+          "R$ 12"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Dinheiro",
+    "Mercadinho com orçamento",
+    "🧺",
+    [
+      [
+        "Escolha dois produtos sem passar de R$ 20.",
+        "📓 R$ 12 · ✏️ R$ 4 · 🎧 R$ 15",
+        "Caderno e lápis",
+        [
+          "Caderno e fone",
+          "Caderno e dois fones"
+        ]
+      ],
+      [
+        "Quanto sobra ao comprar o caderno e o lápis?",
+        "💵 R$ 20 − (R$ 12 + R$ 4)",
+        "R$ 4",
+        [
+          "R$ 8",
+          "R$ 12",
+          "R$ 16"
+        ]
+      ],
+      [
+        "Você tem R$ 10. Qual item cabe no orçamento?",
+        "🥪 R$ 8 · 🧃 R$ 12 · 📓 R$ 15",
+        "Sanduíche",
+        [
+          "Suco",
+          "Caderno"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Mais atividades",
+    "Meça e compare",
+    "📏",
+    [
+      [
+        "Qual objeto é mais comprido?",
+        "Lápis ▰▰▰ 12 cm · Régua ▰▰▰▰▰ 20 cm",
+        "Régua",
+        [
+          "Lápis",
+          "São iguais"
+        ]
+      ],
+      [
+        "Qual pacote é mais pesado?",
+        "⚖️ Pacote A: 1 kg · Pacote B: 2 kg",
+        "Pacote B",
+        [
+          "Pacote A",
+          "São iguais"
+        ]
+      ],
+      [
+        "Qual garrafa tem maior capacidade?",
+        "A: 500 mL · B: 900 mL",
+        "Garrafa B",
+        [
+          "Garrafa A",
+          "São iguais"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Mais atividades",
+    "Leia uma tabela",
+    "📋",
+    [
+      [
+        "Que horas sai o ônibus para o Centro?",
+        "🚌 Centro 07:15 · Escola 08:00 · Parque 09:30",
+        "07:15",
+        [
+          "08:00",
+          "09:30",
+          "07:30"
+        ]
+      ],
+      [
+        "Qual produto custa seis reais?",
+        "🍎 Maçã R$ 3 · 🥪 Sanduíche R$ 6 · 🧃 Suco R$ 4",
+        "Sanduíche",
+        [
+          "Maçã",
+          "Suco"
+        ]
+      ],
+      [
+        "Em que dia há futebol?",
+        "Segunda: vôlei · Quarta: futebol · Sexta: corrida",
+        "Quarta-feira",
+        [
+          "Segunda-feira",
+          "Sexta-feira"
+        ]
+      ]
+    ]
+  ],
+  [
+    "Mais atividades",
+    "Divida em partes",
+    "🍫",
+    [
+      [
+        "Uma barra tem duas partes iguais. Uma parte é quanto da barra?",
+        "[■ □]",
+        "Metade",
+        [
+          "Um terço",
+          "Um quarto"
+        ]
+      ],
+      [
+        "Uma parte de três partes iguais é quanto?",
+        "[■ □ □]",
+        "Um terço",
+        [
+          "Metade",
+          "Um quarto"
+        ]
+      ],
+      [
+        "Uma parte de quatro partes iguais é quanto?",
+        "[■ □ □ □]",
+        "Um quarto",
+        [
+          "Metade",
+          "Um terço"
+        ]
+      ]
+    ]
+  ]
+];
+const find = id => document.getElementById(id);
+const storageKey = 'missao-numeros-progress-v1';
+let scores = {};
+try { scores = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
+let mission, position, points, missed, resolved;
+
+function say(text, status) {
+  if (!('speechSynthesis' in window)) {
+    status.textContent = 'Este navegador não oferece leitura em voz alta.';
+    return;
+  }
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'pt-BR';
+  utterance.rate = .85;
+  utterance.onerror = event => {
+    if (!['interrupted','canceled'].includes(event.error)) {
+      status.textContent = 'O áudio não tocou. Verifique se o aparelho tem uma voz em português.';
+    }
+  };
+  speechSynthesis.speak(utterance);
+}
+
+function showMenu() {
+  find('game').hidden = true;
+  find('menu').hidden = false;
+  const groups = find('groups');
+  groups.replaceChildren();
+  const sections = new Map();
+  for (const item of missions) {
+    const [group, title, icon, questions] = item;
+    if (!sections.has(group)) {
+      const section = document.createElement('section');
+      section.className = 'math-group';
+      const heading = document.createElement('h2');
+      heading.textContent = group;
+      section.append(heading);
+      groups.append(section);
+      sections.set(group, section);
+    }
+    const button = document.createElement('button');
+    button.className = 'choice math-card';
+    button.textContent = icon + '  ' + title;
+    if (Object.hasOwn(scores,title)) {
+      const small = document.createElement('span');
+      small.className = 'math-score';
+      small.textContent = 'Melhor resultado: ' + scores[title] + ' de ' + questions.length;
+      button.append(small);
+    }
+    button.onclick = () => {
+      mission = item;
+      position = 0;
+      points = 0;
+      find('menu').hidden = true;
+      find('game').hidden = false;
+      find('mission-title').textContent = title;
+      showQuestion();
+    };
+    sections.get(group).append(button);
+  }
+}
+
+function shuffle(values) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function showQuestion() {
+  const questions = mission[3];
+  const [question, visual, answer, alternatives, clip] = questions[position];
+  missed = false;
+  resolved = false;
+  find('progress').textContent = 'Atividade ' + (position + 1) + ' de ' + questions.length;
+  find('prompt').textContent = question;
+  find('visual').hidden = false;
+  find('visual').textContent = visual;
+  find('feedback').textContent = '';
+  find('next').hidden = true;
+  find('listen').hidden = false;
+  find('listen').onclick = () => say(question, find('feedback'));
+  find('listen-clip').hidden = !clip;
+  find('listen-clip').onclick = () => say(clip, find('feedback'));
+  const choices = find('choices');
+  choices.replaceChildren();
+  for (const option of shuffle([answer, ...alternatives])) {
+    const button = document.createElement('button');
+    button.className = 'choice math-answer';
+    button.textContent = option;
+    button.onclick = () => {
+      if (resolved) return;
+      if (option !== answer && !missed) {
+        missed = true;
+        find('feedback').textContent = 'Tente mais uma vez. Confira a imagem ou ouça de novo.';
+        return;
+      }
+      resolved = true;
+      if (option === answer) points++;
+      for (const choice of choices.children) {
+        choice.disabled = true;
+        if (choice.textContent === answer) choice.classList.add('correct');
+      }
+      find('feedback').textContent = option === answer ? 'Muito bem!' : 'Resposta correta: ' + answer + '.';
+      find('next').textContent = position + 1 === questions.length ? 'Ver resultado' : 'Próxima atividade';
+      find('next').hidden = false;
+      find('next').focus();
+    };
+    choices.append(button);
+  }
+  find('prompt').focus();
+}
+
+find('next').onclick = () => {
+  if (++position < mission[3].length) {
+    showQuestion();
+    return;
+  }
+  const title = mission[1];
+  scores[title] = Math.max(scores[title] || 0, points);
+  try { localStorage.setItem(storageKey, JSON.stringify(scores)); } catch {}
+  find('prompt').textContent = 'Missão concluída!';
+  find('progress').textContent = '';
+  for (const id of ['next','listen','listen-clip','visual']) find(id).hidden = true;
+  find('choices').replaceChildren();
+  find('feedback').textContent = 'Você acertou ' + points + ' de ' + mission[3].length + ' atividades.';
+  find('prompt').focus();
+};
+find('back').onclick = () => {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  showMenu();
+  find('menu-audio').focus();
+};
+find('menu-audio').onclick = () => say('Escolha uma missão de números, tempo, operações ou dinheiro. Você pode ouvir a instrução quantas vezes quiser.', find('audio-message'));
+showMenu();
+</script>
+</body>
+</html>
